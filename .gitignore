@@ -12,3 +12,7 @@ serviceAccount*.json
 
 # Dependencies
 node_modules/
+
+# Stray npm installs at repo root (the app lives in timethreads/)
+/package.json
+/package-lock.json
