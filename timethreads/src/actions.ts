@@ -263,9 +263,12 @@ export async function setStar(db: Firestore, uid: string, targetType: TargetType
   const starRef = doc(db, COL.users, uid, COL.stars, targetId)
   await runTransaction(db, async (tx) => {
     const existing = await tx.get(starRef)
-    if (existing.exists() === starred) return
-    if (starred) tx.set(starRef, { targetType, targetId, createdAt: serverTimestamp() })
-    else tx.delete(starRef)
+    if (existing.exists() === starred) 
+      return
+    if (starred) 
+      tx.set(starRef, { targetType, targetId, createdAt: serverTimestamp() })
+    else 
+      tx.delete(starRef)
     if (targetType === 'node') {
       tx.update(doc(db, COL.nodes, targetId), { starCount: increment(starred ? 1 : -1) })
     }

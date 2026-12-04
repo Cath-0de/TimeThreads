@@ -123,8 +123,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, delete: if false;
       allow update: if signedIn()
-        && changed().hasOnly(['postCount', 'starCount', 'lastActivityAt'])
-        && (incoming().get('postCount', 0) - resource.data.get('postCount', 0)) in [0, 1]
+        && changed().hasOnly(['starCount', 'lastActivityAt'])
         && starChangeOk(nodeId)
         && (!changed().hasAny(['lastActivityAt'])
             || incoming().lastActivityAt == request.time);
@@ -266,7 +265,7 @@ service cloud.firestore {
         return incoming().keys().hasOnly(['uid', 'targetType', 'targetId', 'value'])
           && incoming().uid == uid()
           && voteId == uid() + '_' + incoming().targetId
-          && incoming().value in [1, -1]
+          && (incoming().value == 1 || incoming().value == -1)
           && (incoming().targetType == 'post'
               || (incoming().targetType == 'edge'
                   && get(docPath('edges', incoming().targetId)).data.kind == 'community'));
