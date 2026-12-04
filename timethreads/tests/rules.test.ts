@@ -163,6 +163,18 @@ describe('community edges and votes', () => {
     expect(edge.data()?.promoted).toBe(false)
   })
 
+  it('updates both endpoint activity timestamps when a connection gets a post', async () => {
+    const { alice, edgeId } = await setup()
+    await assertSucceeds(createPost(alice, 'alice', {
+      targetType: 'edge',
+      targetId: edgeId,
+      body: 'Adding context to this connection',
+      kind: 'viewpoint',
+    }))
+    expect((await getDoc(doc(alice, 'nodes/Q1'))).data()?.lastActivityAt).not.toBeNull()
+    expect((await getDoc(doc(alice, 'nodes/Q2'))).data()?.lastActivityAt).not.toBeNull()
+  })
+
   it('blocks proposing an already-promoted edge', async () => {
     const alice = asUser('alice')
     await ensureUser(alice, 'alice')
@@ -261,6 +273,10 @@ describe('stars, history and popularity', () => {
     expect((await getDoc(doc(alice, 'nodes/Q1'))).data()?.starCount).toBe(1)
     await assertFails(getDoc(doc(asUser('bob'), 'users/alice/stars/Q1')))
     await assertFails(updateDoc(doc(asUser('bob'), 'nodes/Q1'), { starCount: 50 }))
+
+    await assertSucceeds(setStar(alice, 'alice', 'edge', 'Q2_defeated_Q1', true))
+    await assertSucceeds(getDoc(doc(alice, 'users/alice/stars/Q2_defeated_Q1')))
+    await assertFails(getDoc(doc(asUser('bob'), 'users/alice/stars/Q2_defeated_Q1')))
   })
 
   it('records visits to history and to today’s activity bucket', async () => {

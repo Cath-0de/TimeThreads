@@ -21,9 +21,11 @@ type GraphViewProps = {
   edges: GraphEdge[]
   selected: Selection
   onSelect: (selection: Selection) => void
+  starredNodes: string[]
+  starredEdges: string[]
 }
 
-export default function GraphView({ nodes, edges, selected, onSelect }: GraphViewProps) {
+export default function GraphView({ nodes, edges, selected, onSelect, starredNodes, starredEdges }: GraphViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const cyRef = useRef<Core | null>(null)
   const onSelectRef = useRef(onSelect)
@@ -74,6 +76,8 @@ export default function GraphView({ nodes, edges, selected, onSelect }: GraphVie
         },
         { selector: 'edge.community', style: { 'line-color': '#eab308', 'target-arrow-color': '#eab308' } },
         { selector: 'edge.pending', style: { 'line-style': 'dashed', opacity: 0.7 } },
+        { selector: 'node.starred', style: { 'border-width': 4, 'border-color': '#facc15' } },
+        { selector: 'edge.starred', style: { width: 5, 'line-color': '#facc15', 'target-arrow-color': '#facc15' } },
         { selector: ':selected', style: { 'border-width': 3, 'border-color': '#fff', 'line-color': '#fff' } },
       ],
       layout: { name: 'cose', animate: false },
@@ -88,6 +92,15 @@ export default function GraphView({ nodes, edges, selected, onSelect }: GraphVie
     cyRef.current = cy
     return () => cy.destroy()
   }, [nodes, edges])
+
+  useEffect(() => {
+    const cy = cyRef.current
+    if (!cy) return
+    cy.nodes().removeClass('starred')
+    cy.edges().removeClass('starred')
+    for (const id of starredNodes) cy.nodes().getElementById(id).addClass('starred')
+    for (const id of starredEdges) cy.edges().getElementById(id).addClass('starred')
+  }, [starredNodes, starredEdges, nodes, edges])
 
   // Keep Cytoscape's highlight in step with the selection (e.g. from search).
   useEffect(() => {

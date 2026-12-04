@@ -12,11 +12,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { ensureUser } from './actions'
 import { auth, db } from './firebase'
+import FollowPage from './FollowPage'
 import HomePage from './HomePage'
 import ProfilePage from './ProfilePage'
 import SignInPage from './SignInPage'
 
-type Page = 'home' | 'profile'
+type Page = 'home' | 'follow' | 'profile'
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -125,6 +126,14 @@ function App() {
               </button>
               <button
                 type="button"
+                aria-current={currentPage === 'follow' ? 'page' : undefined}
+                className={currentPage === 'follow' ? 'nav-link active' : 'nav-link'}
+                onClick={() => setCurrentPage('follow')}
+              >
+                Follow
+              </button>
+              <button
+                type="button"
                 aria-current={currentPage === 'profile' ? 'page' : undefined}
                 className={currentPage === 'profile' ? 'nav-link active' : 'nav-link'}
                 onClick={() => setCurrentPage('profile')}
@@ -137,6 +146,8 @@ function App() {
           <main className="page-content">
             {currentPage === 'home' ? (
               <HomePage uid={user.uid} profileReady={pseudonym !== null} />
+            ) : currentPage === 'follow' ? (
+              <FollowPage uid={user.uid} />
             ) : (
               <ProfilePage
                 user={user}

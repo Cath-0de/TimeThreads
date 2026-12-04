@@ -13,6 +13,8 @@ type DetailPanelProps = {
   selected: NonNullable<Selection>
   uid: string
   canWrite: boolean
+  starredNodes: string[]
+  starredEdges: string[]
   onSelect: (selection: Selection) => void
   onGraphChanged: () => Promise<void>
 }
@@ -27,18 +29,15 @@ export default function DetailPanel(props: DetailPanelProps) {
   return edge ? <EdgeDetails key={edge.id} edge={edge} {...props} /> : null
 }
 
-function NodeDetails({ node, graph, uid, canWrite, onSelect, onGraphChanged }: DetailPanelProps & { node: GraphNode }) {
-  const [starred, setStarred] = useState(false)
+function NodeDetails({ node, graph, uid, canWrite, onSelect, onGraphChanged, starredNodes }: DetailPanelProps & { node: GraphNode }) {
   const [starCount, setStarCount] = useState(node.starCount)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const starred = starredNodes.includes(node.id)
 
   useEffect(() => {
     if (!canWrite) return
     recordVisit(db, uid, node.id).catch(() => {}) // history is best-effort
-    getDoc(doc(db, COL.users, uid, COL.stars, node.id))
-      .then((snap) => setStarred(snap.exists()))
-      .catch(() => {})
   }, [canWrite, uid, node.id])
 
   const nameOf = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id
@@ -50,7 +49,6 @@ function NodeDetails({ node, graph, uid, canWrite, onSelect, onGraphChanged }: D
     try {
       await setStar(db, uid, 'node', node.id, !starred)
       setStarCount((c) => c + (starred ? -1 : 1))
-      setStarred(!starred)
     } catch (err) {
       setError(messageOf(err))
     } finally {
@@ -146,10 +144,11 @@ function NodeDetails({ node, graph, uid, canWrite, onSelect, onGraphChanged }: D
   )
 }
 
-function EdgeDetails({ edge, graph, uid, canWrite, onSelect, onGraphChanged }: DetailPanelProps & { edge: GraphEdge }) {
+function EdgeDetails({ edge, graph, uid, canWrite, onSelect, onGraphChanged, starredEdges }: DetailPanelProps & { edge: GraphEdge }) {
   const [myVote, setMyVote] = useState(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const starred = starredEdges.includes(edge.id)
   const nameOf = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id
   const votable = canWrite && edge.kind === 'community' && edge.proposedBy !== uid
 
@@ -159,6 +158,18 @@ function EdgeDetails({ edge, graph, uid, canWrite, onSelect, onGraphChanged }: D
       .then((snap) => setMyVote(snap.exists() ? snap.data().value : 0))
       .catch(() => {})
   }, [votable, uid, edge.id])
+
+  async function toggleStar() {
+    setBusy(true)
+    setError('')
+    try {
+      await setStar(db, uid, 'edge', edge.id, !starred)
+    } catch (err) {
+      setError(messageOf(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function vote(value: 1 | -1 | 0) {
     setBusy(true)
@@ -191,6 +202,11 @@ function EdgeDetails({ edge, graph, uid, canWrite, onSelect, onGraphChanged }: D
           ? `Community ${edge.type} · ${edge.promoted ? 'promoted' : `needs a score of ${PROMOTE_AT} to be promoted`}`
           : `From ${edge.kind}${edge.relation ? ` · ${edge.relation}` : ''}`}
       </p>
+      {canWrite && (
+        <button type="button" className="small-button" onClick={() => void toggleStar()} disabled={busy}>
+          {starred ? '★ Following connection' : '☆ Follow connection'}
+        </button>
+      )}
       {edge.kind === 'community' && (
         votable ? (
           <VoteButtons score={edge.score} myVote={myVote} disabled={busy} onVote={(v) => void vote(v)} />
