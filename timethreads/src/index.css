@@ -1,17 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Young+Serif:ital,wght@0,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geologica:ital,wght@0,400&display=swap');
+
 :root {
   --text: #9ca3af;
   --text-h: #fff;
   --bg: #000;
   --border: #2e303a;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --offWhite: #f8f6f1;
+  --parchment: #F5E1CC;
+  --paleRed: #A27E8E;
+  --darkRed: #4B1B26;
+  --brown: #664829;
+  --darkBrown: #49331D;
+  --black: #121714;
 
-  font: 18px/145% var(--sans);
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Young Serif', serif;
+  --geologica: 'Geologica', sans-serif;
+
+  font: 18px/145% var(--geologica);
   letter-spacing: 0.18px;
   color-scheme: dark;
   color: var(--text);
-  background: var(--bg);
+  background: var(--black);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

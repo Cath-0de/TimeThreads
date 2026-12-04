@@ -24,6 +24,7 @@ import {
   dayKey,
   voteId,
   type CommunityType,
+  type EdgeDoc,
   type InterestTag,
   type PostKind,
   type TargetType,
@@ -144,7 +145,12 @@ export async function createPost(db: Firestore, uid: string, p: NewPost): Promis
   if (p.targetType === 'node') {
     batch.update(doc(db, COL.nodes, p.targetId), { lastActivityAt: serverTimestamp() })
   } else {
+    const edgeSnap = await getDoc(doc(db, COL.edges, p.targetId))
+    if (!edgeSnap.exists()) throw new Error(`No edge ${p.targetId}`)
+    const edge = edgeSnap.data() as EdgeDoc
     batch.update(doc(db, COL.edges, p.targetId), { postCount: increment(1), lastActivityAt: serverTimestamp() })
+    batch.update(doc(db, COL.nodes, edge.source), { lastActivityAt: serverTimestamp() })
+    batch.update(doc(db, COL.nodes, edge.target), { lastActivityAt: serverTimestamp() })
   }
   await batch.commit()
   return postRef.id
@@ -202,6 +208,8 @@ export async function proposeEdge(db: Firestore, uid: string, e: NewEdge): Promi
     }),
     proposedEdgeId: edgeRef.id,
   })
+  batch.update(doc(db, COL.nodes, e.source), { lastActivityAt: serverTimestamp() })
+  batch.update(doc(db, COL.nodes, e.target), { lastActivityAt: serverTimestamp() })
   await batch.commit()
   return { edgeId: edgeRef.id, postId: postRef.id }
 }
@@ -255,9 +263,12 @@ export async function setStar(db: Firestore, uid: string, targetType: TargetType
   const starRef = doc(db, COL.users, uid, COL.stars, targetId)
   await runTransaction(db, async (tx) => {
     const existing = await tx.get(starRef)
-    if (existing.exists() === starred) return
-    if (starred) tx.set(starRef, { targetType, targetId, createdAt: serverTimestamp() })
-    else tx.delete(starRef)
+    if (existing.exists() === starred) 
+      return
+    if (starred) 
+      tx.set(starRef, { targetType, targetId, createdAt: serverTimestamp() })
+    else 
+      tx.delete(starRef)
     if (targetType === 'node') {
       tx.update(doc(db, COL.nodes, targetId), { starCount: increment(starred ? 1 : -1) })
     }
